@@ -1,5 +1,6 @@
 # misc-claude-plugins
 
+[![CI](https://github.com/nishidayuya/misc-claude-plugins/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nishidayuya/misc-claude-plugins/actions/workflows/ci.yml?query=branch%3Amain)
 [![Latest tag](https://img.shields.io/github/v/tag/nishidayuya/misc-claude-plugins)](https://github.com/nishidayuya/misc-claude-plugins/tags)
 
 Miscellaneous [Claude Code](https://claude.com/claude-code) plugins.
