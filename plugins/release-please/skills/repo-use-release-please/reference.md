@@ -23,7 +23,7 @@ used ones:
 | `node` | the `version` of `package.json`, plus the lock file when there is one |
 | `python` | the version in `pyproject.toml` / `setup.py` / `setup.cfg` / `<package>/__init__.py`, whichever is present |
 | `rust` | the `version` of `Cargo.toml`, plus `Cargo.lock` |
-| `ruby` | the version constant of the file named by `version-file` |
+| `ruby` | the quoted version string in the file named by `version-file` (default `lib/<component>/version.rb`), plus the gem's own entry in `Gemfile.lock` when the component — `package-name` — is set. The default for a gem in this skill. |
 | `go` | nothing — the tag is the release |
 | `terraform-module` | the module versions written in `*.tf` and `README.md` |
 
@@ -43,6 +43,8 @@ that package only. A `packages` entry wins over the top level.
 | `changelog-path` | Somewhere other than `CHANGELOG.md`. |
 | `changelog-sections` | Which commit types show up in the notes, and under which heading. |
 | `include-v-in-tag` | `true` by default, so tags are `v1.2.3`. Set it to `false` for `1.2.3`. |
+| `package-name` | The package's name, which becomes its component. |
+| `include-component-in-tag` | `true` by default, so a package with a component is tagged `<component>-v1.2.3` (`<component>/v1.2.3` for `ruby`). Set it to `false` for `v1.2.3`. |
 | `initial-version` | The version of the first release. Without it the first release of a repository with no version is `1.0.0`. |
 | `release-as` | Forces the next release to a version you choose. Remove it once that release is out, or every later release repeats it. |
 | `bump-minor-pre-major` | While the version is below `1.0.0`, a breaking change bumps the minor instead of the major. |
@@ -94,6 +96,40 @@ It matters in two places:
 Both are fixed by giving the action a token that is not `GITHUB_TOKEN`: a
 fine-grained PAT with `contents: write` and `pull-requests: write` on the
 repository, or a GitHub App installation token, passed as the `token` input.
+
+The first one is also avoided without another token by publishing from a later
+job of the release-please workflow itself, gated on the action's
+`release_created` output. That is what the skill writes for a gem.
+
+## Publishing a gem to RubyGems.org
+
+The `push-gem` job the skill writes for a gem runs
+[rubygems/release-gem](https://github.com/rubygems/release-gem), which:
+
+1. fetches the tags;
+2. exchanges the job's OIDC token for a short-lived RubyGems.org API key
+   (Trusted Publishing) — hence `id-token: write`, which lets the job ask GitHub
+   for that token and grants no access to the repository;
+3. runs `bundle exec rake release` from `bundler/gem_tasks`.
+
+Bundler's `release:source_control_push` skips tagging and `git push` when the tag
+`v<version>` already exists, so after release-please has tagged the release,
+`rake release` only builds the gem and pushes it. That needs the tag to be
+exactly `v<version>`: keep `include-v-in-tag` at its default and set
+`include-component-in-tag: false` whenever a `package-name` is set.
+
+RubyGems.org has to trust the workflow before the first push:
+
+* a published gem: on the gem's page, *Trusted publishers* → create one for
+  GitHub Actions with the repository owner, the repository name and the workflow
+  filename `release-please.yml`;
+* a gem that is not on RubyGems.org yet: a *pending* trusted publisher with the
+  same fields and the gem name, from the account's trusted publisher settings.
+  `rubygems/release-gem` then also needs the ID of the RubyGems.org account that
+  will own the gem as its `owner` input for that first push.
+
+Anything that runs in a job with `id-token: write` can get that API key, which is
+why only `push-gem` has it.
 
 ## The repository setting the action needs
 

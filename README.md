@@ -113,8 +113,10 @@ Sets the repository you are in up to release with the action:
 It looks at the repository, creates a worktree, writes
 `.github/workflows/release-please.yml`, `release-please-config.json` and
 `.release-please-manifest.json`, checks them, commits, and opens the pull request.
-The release type is `simple` unless you name another one; it is never guessed from
-what the repository contains, so a `package.json` does not turn it into `node`.
+The release type is `simple` unless you name another one, with one exception: a
+repository with a single `*.gemspec` at its top level is a RubyGems gem and gets
+`ruby` (see [RubyGems gems](#rubygems-gems)). Nothing else is guessed from what
+the repository contains, so a `package.json` does not turn it into `node`.
 
 The plugin also carries a `reference.md` the skill reads when it needs it: the
 release types and what each rewrites, the config options, `bootstrap-sha` versus
@@ -142,12 +144,42 @@ the GitHub release instead. `version.txt` needs no option at all: the `simple`
 strategy updates it with `createIfMissing: false`, so a repository without the
 file never gets one.
 
+The config also carries a `$schema` pinned to the tag of the release-please
+version that `googleapis/release-please-action@v4` bundles when the skill runs,
+which it looks up from the action's `package-lock.json`, so an editor checks the
+file against the schema the action actually runs rather than against a moving
+`main`.
+
 `.release-please-manifest.json` is the one file that has to be committed — its
 updater does not create it either, and without it a release pull request would
 carry no changes at all. The skill seeds it from the newest `v*` tag, or with
 `0.0.0` when there is none, and adds `bootstrap-sha` when that tag has no GitHub
 release, because release-please finds the previous release through the releases
 API rather than through tags.
+
+##### RubyGems gems
+
+For a gem, the config uses release type `ruby` with `version-file` set to the
+file that defines the gem's `VERSION` (usually `lib/<gem>/version.rb`), so the
+release pull request bumps the gem's version too. `skip-changelog` stays. When
+`Gemfile.lock` is committed, it also sets `package-name` to the gem name, so the
+gem's own entry in the lock file is bumped along, and
+`include-component-in-tag: false`, so the tag stays `v<version>`.
+
+The workflow gets a second job, `push-gem`, that runs only when release-please
+has created a release. It checks out the release tag and runs
+[rubygems/release-gem][release-gem], which gets a short-lived API key through
+RubyGems.org Trusted Publishing — so no API key is stored in the repository —
+and runs `rake release`. Since the tag already exists, Bundler skips tagging and
+`git push`, and the job only builds and pushes the gem. Only this job gets
+`id-token: write`. Running in the same workflow also sidesteps the rule that a
+release made with `GITHUB_TOKEN` starts no other workflow.
+
+Before the first release, RubyGems.org has to trust the workflow: the skill
+reports the Trusted Publisher to register (repository owner and name, workflow
+`release-please.yml`), which you add on RubyGems.org yourself.
+
+[release-gem]: https://github.com/rubygems/release-gem
 
 ##### Notes
 
@@ -161,8 +193,8 @@ changes nothing without being told to. The repository-wide workflow permissions
 are left as they are: the generated workflow asks for its write permissions in its
 own `permissions:` block, so a read-only default is fine.
 
-Needs `git`, `gh` and `jq`. Uses `actionlint` on the generated workflow when it is
-installed.
+Needs `git`, `gh` and `jq`, and `curl` for a gem. Uses `actionlint` on the
+generated workflow when it is installed.
 
 #### /merge-and-release-please
 
