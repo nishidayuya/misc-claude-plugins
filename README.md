@@ -144,10 +144,9 @@ the GitHub release instead. `version.txt` needs no option at all: the `simple`
 strategy updates it with `createIfMissing: false`, so a repository without the
 file never gets one.
 
-The config also carries a `$schema` pinned to the tag of the release-please
-version that `googleapis/release-please-action@v4` bundles, which the skill looks
-up from the action's `package-lock.json`, so an editor checks the file against
-the schema the action actually runs rather than against a moving `main`.
+The config also carries a `$schema` pinned to the tag of the latest
+release-please release when the skill runs, so the URL names a fixed schema
+rather than a moving `main`.
 
 `.release-please-manifest.json` is the one file that has to be committed — its
 updater does not create it either, and without it a release pull request would

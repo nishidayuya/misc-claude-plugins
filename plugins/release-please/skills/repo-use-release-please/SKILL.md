@@ -12,6 +12,7 @@ allowed-tools:
   - Bash(git log --oneline:*)
   - Bash(git status:*)
   - Bash(git ls-files:*)
+  - Bash(gh api repos/googleapis/release-please/releases/latest:*)
   - Bash(curl -s https://rubygems.org/api/v1/gems/:*)
   - Bash(jq empty:*)
 ---
@@ -220,19 +221,16 @@ user chose not to publish.
 }
 ```
 
-The tag in `$schema` is the release-please version that
-`googleapis/release-please-action@v4` bundles, so the schema an editor checks the
-file against matches what the action runs. Look it up rather than trusting the
-`v17.3.0` above, which only shows the format:
+The tag in `$schema` is the latest release of release-please at the time the
+skill runs, so the URL names a fixed schema rather than a moving `main`. Look it
+up rather than trusting the `v17.3.0` above, which only shows the format:
 
 ```
-gh api 'repos/googleapis/release-please-action/contents/package-lock.json?ref=v4' \
-  -H 'Accept: application/vnd.github.raw' |
-  jq -r '.packages["node_modules/release-please"].version'
+gh api repos/googleapis/release-please/releases/latest --jq .tag_name
 ```
 
-and write `v<that version>`. If the lookup fails, say so and ask which tag to use;
-do not fall back to `main`, which moves.
+and write the tag it prints. If the lookup fails, say so and ask which tag to
+use; do not fall back to `main`.
 
 `skip-changelog` is what keeps `CHANGELOG.md` out of the release pull request;
 the release notes go into the GitHub release instead. The `simple` strategy also
