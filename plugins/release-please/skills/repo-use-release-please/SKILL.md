@@ -95,7 +95,7 @@ jobs:
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/v17.3.0/schemas/config.json",
   "packages": {
     ".": {
       "release-type": "simple",
@@ -104,6 +104,20 @@ jobs:
   }
 }
 ```
+
+The tag in `$schema` is the release-please version that
+`googleapis/release-please-action@v4` bundles, so the schema an editor checks the
+file against matches what the action runs. Look it up rather than trusting the
+`v17.3.0` above, which only shows the format:
+
+```
+gh api 'repos/googleapis/release-please-action/contents/package-lock.json?ref=v4' \
+  -H 'Accept: application/vnd.github.raw' |
+  jq -r '.packages["node_modules/release-please"].version'
+```
+
+and write `v<that version>`. If the lookup fails, say so and ask which tag to use;
+do not fall back to `main`, which moves.
 
 `skip-changelog` is what keeps `CHANGELOG.md` out of the release pull request;
 the release notes go into the GitHub release instead. The `simple` strategy also
