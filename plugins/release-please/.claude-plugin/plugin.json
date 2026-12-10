@@ -1,7 +1,7 @@
 {
   "name": "release-please",
   "version": "1.1.0",
-  "description": "Two skills for googleapis/release-please-action: `/repo-use-release-please` sets a repository up to release with it, writing the workflow, config and manifest, defaulting to release-type `simple` with no CHANGELOG.md and no version.txt; `/merge-and-release-please` merges a pull request, gets the default branch green, and merges the release pull request that follows.",
+  "description": "Two skills for googleapis/release-please-action: `/repo-use-release-please` sets a repository up to release with it, writing the workflow, config and manifest, defaulting to release-type `simple` with no CHANGELOG.md and no version.txt, or for a RubyGems gem to `ruby` with a job that pushes the gem; `/merge-and-release-please` merges a pull request, gets the default branch green, and merges the release pull request that follows.",
   "author": {
     "name": "Yuya.Nishida.",
     "email": "nishidayuya@example.org"

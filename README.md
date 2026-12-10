@@ -113,8 +113,10 @@ Sets the repository you are in up to release with the action:
 It looks at the repository, creates a worktree, writes
 `.github/workflows/release-please.yml`, `release-please-config.json` and
 `.release-please-manifest.json`, checks them, commits, and opens the pull request.
-The release type is `simple` unless you name another one; it is never guessed from
-what the repository contains, so a `package.json` does not turn it into `node`.
+The release type is `simple` unless you name another one, with one exception: a
+repository with a single `*.gemspec` at its top level is a RubyGems gem and gets
+`ruby` (see [RubyGems gems](#rubygems-gems)). Nothing else is guessed from what
+the repository contains, so a `package.json` does not turn it into `node`.
 
 The plugin also carries a `reference.md` the skill reads when it needs it: the
 release types and what each rewrites, the config options, `bootstrap-sha` versus
@@ -154,6 +156,30 @@ carry no changes at all. The skill seeds it from the newest `v*` tag, or with
 release, because release-please finds the previous release through the releases
 API rather than through tags.
 
+##### RubyGems gems
+
+For a gem, the config uses release type `ruby` with `version-file` set to the
+file that defines the gem's `VERSION` (usually `lib/<gem>/version.rb`), so the
+release pull request bumps the gem's version too. `skip-changelog` stays. When
+`Gemfile.lock` is committed, it also sets `package-name` to the gem name, so the
+gem's own entry in the lock file is bumped along, and
+`include-component-in-tag: false`, so the tag stays `v<version>`.
+
+The workflow gets a second job, `push-gem`, that runs only when release-please
+has created a release. It checks out the release tag and runs
+[rubygems/release-gem][release-gem], which gets a short-lived API key through
+RubyGems.org Trusted Publishing — so no API key is stored in the repository —
+and runs `rake release`. Since the tag already exists, Bundler skips tagging and
+`git push`, and the job only builds and pushes the gem. Only this job gets
+`id-token: write`. Running in the same workflow also sidesteps the rule that a
+release made with `GITHUB_TOKEN` starts no other workflow.
+
+Before the first release, RubyGems.org has to trust the workflow: the skill
+reports the Trusted Publisher to register (repository owner and name, workflow
+`release-please.yml`), which you add on RubyGems.org yourself.
+
+[release-gem]: https://github.com/rubygems/release-gem
+
 ##### Notes
 
 The skill is `disable-model-invocation: true`, so Claude never starts it on its
@@ -166,8 +192,8 @@ changes nothing without being told to. The repository-wide workflow permissions
 are left as they are: the generated workflow asks for its write permissions in its
 own `permissions:` block, so a read-only default is fine.
 
-Needs `git`, `gh` and `jq`. Uses `actionlint` on the generated workflow when it is
-installed.
+Needs `git`, `gh` and `jq`, and `curl` for a gem. Uses `actionlint` on the
+generated workflow when it is installed.
 
 #### /merge-and-release-please
 
