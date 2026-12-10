@@ -324,6 +324,14 @@ gh api -X PUT repos/{owner}/{repo}/actions/permissions/workflow \
 Do not run it yourself unless the user says to. An organization policy can pin
 this setting, in which case the fix belongs in the organization settings.
 
+When the `GET` is refused with `Resource not accessible by personal access
+token`, the token cannot read the repository's administration settings. Say so,
+and what would let it: the *Administration* repository permission on a
+fine-grained token — read-only to check, read and write for the `PUT` — or the
+`repo` scope on a classic token. The user can also look at the checkbox *Allow
+GitHub Actions to create and approve pull requests* under Settings → Actions →
+General instead.
+
 **Gem.** Publishing cannot work until RubyGems.org trusts the workflow. Report
 what to register there, which the user has to do on RubyGems.org:
 
